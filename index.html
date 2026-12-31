@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Our New Year</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,400;9..144,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sky:#171442;--rose:#ff6f91;--gold:#ffd36e;--paper:#fff6ec;--ink:#35234a;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(#171442,#3b1f5c) fixed;color:var(--paper);font:17px/1.6 Fraunces,Georgia,serif}
+section{display:none;max-width:34rem;margin:auto;padding:2rem 1.2rem;text-align:center;position:relative;z-index:1}
+section.on{display:block}
+h1{font-size:2.2rem;line-height:1.2;margin:14vh 0 1rem}
+button{font:700 1rem Fraunces,serif;border:0;border-radius:99px;padding:.8rem 1.4rem;background:var(--rose);color:#2a0d22;cursor:pointer;margin:.3rem}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold)}
+input,textarea{font:inherit;width:100%;border-radius:12px;border:0;padding:.7rem;background:var(--paper);color:var(--ink)}
+#env{width:17rem;max-width:90%;height:11rem;margin:3rem auto;background:#f4b6c2;position:relative;border-radius:8px;cursor:pointer;display:block;padding:0}
+#env::before{content:"";position:absolute;inset:0 0 45% 0;background:#e98ea6;clip-path:polygon(0 0,100% 0,50% 100%)}
+#env::after{content:"♥";position:absolute;left:50%;top:48%;translate:-50% -50%;font-size:2.4rem;color:#b3204d}
+#paper{background:var(--paper) repeating-linear-gradient(transparent 0 33px,#e6cfd8 33px 34px);color:var(--ink);font:500 1.45rem/34px Caveat,cursive;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;padding:34px 1.4rem;border-radius:6px;animation:up .9s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(60px) scale(.92)}}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#clock{font-size:2.6rem;font-weight:700;color:var(--gold);margin:1rem 0 0;font-variant-numeric:tabular-nums}
+#chat{height:30vh;overflow-y:auto;text-align:left;background:#0d0b2acc;border-radius:16px;padding:.8rem;margin:.6rem 0;overflow-wrap:anywhere}
+#chat p{margin:.2rem 0}#chat b{color:var(--gold)}
+.row{display:flex;gap:.4rem;align-items:center}
+.pop{position:fixed;left:50%;bottom:20%;font-size:5rem;z-index:5;pointer-events:none;animation:pop 2.6s ease-out forwards}
+@keyframes pop{to{transform:translateY(-55vh) scale(1.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){#paper{animation:none}}
+</style></head><body>
+<canvas id="fx"></canvas>
+
+<section id="start" class="on">
+<h1>I made something for you, for our new year</h1>
+<p><input id="name" maxlength="20" placeholder="Your name" aria-label="Your name"></p>
+<button id="play">Play your New Year playlist</button>
+</section>
+
+<section id="letterView">
+<div id="closed"><h1>A surat for you</h1><button id="env" aria-label="Open the letter"></button><p>Tap the envelope to open it</p></div>
+<div id="open" hidden><div id="paper"></div><p><button id="done">Click when you’re done</button></p></div>
+</section>
+
+<section id="sky">
+<p id="title">Counting down to 2027, together</p>
+<div id="clock"></div>
+<div style="height:14vh"></div>
+<div><button data-g="flower">🌷 Flowers</button><button data-g="pat">🫳 Pat</button><button data-g="uppies">🤗 Uppies</button></div>
+<div id="chat" aria-live="polite"></div>
+<form id="send" class="row"><input id="msg" maxlength="300" placeholder="Say something" aria-label="Message"><button>Send</button></form>
+<p id="status">Connecting the chat…</p>
+<button id="bye" hidden>Thank you so much for everything</button>
+</section>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const C=window.CONFIG||{}, SONGS=C.songs||[];
+const test=location.hash==='#test';
+const T0=test?Date.now()+10000:Date.parse('2027-01-01T00:00:00+08:00'), T1=T0+(test?60000:3600000);
+let db=null, me='', letter=C.letter||'Write your letter in config.js';
+const loaded=Date.now();
+function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+try{$('name').value=localStorage.getItem('n')||''}catch(e){}
+
+// music: your songs if added, otherwise a soft music-box tune
+let n=0;const au=new Audio();
+function music(){
+ if(SONGS.length){au.src=SONGS[n%SONGS.length];au.play().catch(()=>{});au.onerror=()=>$('status').textContent='A song file could not load. Check the names in config.js.';au.onended=()=>{n++;music()};return}
+ const c=new AudioContext(),notes=[523,659,784,988,880,784,659,587];
+ setInterval(()=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=notes[n++%8];g.gain.setValueAtTime(.07,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+1);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+1)},600);
+}
+$('play').onclick=()=>{me=$('name').value.trim()||'Sayang';try{localStorage.setItem('n',me)}catch(e){}music();show('letterView')};
+$('env').onclick=()=>{$('paper').textContent=letter;$('closed').hidden=true;$('open').hidden=false};
+$('done').onclick=()=>show('sky');
+$('bye').onclick=()=>{show('letterView');$('env').onclick()};
+
+const GIFT={flower:['🌷','sent you flowers'],pat:['🫳','gave you a pat'],uppies:['🤗','gave you uppies']};
+function pop(e){const d=document.createElement('div');d.className='pop';d.textContent=e;d.style.left=20+Math.random()*50+'%';document.body.append(d);setTimeout(()=>d.remove(),2600)}
+function post(kind,text){
+ if(!db){$('status').textContent='Chat is not set up. See README.';return Promise.reject()}
+ return db.push({who:me,kind,text,t:Date.now()})
+  .catch(e=>{$('status').textContent='Not sent. Check your Firebase rules.';throw e});
+}
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>post(b.dataset.g,'').catch(()=>{}));
+$('send').onsubmit=e=>{e.preventDefault();const v=$('msg').value.trim();if(v)post('chat',v).then(()=>$('msg').value='').catch(()=>{})};
+
+if(C.firebase&&C.firebase.databaseURL&&C.firebase.apiKey&&C.firebase.projectId&&(C.room||'').length>=20&&window.firebase){
+ try {
+  firebase.initializeApp(C.firebase);
+  const database=firebase.database();
+  db=database.ref('rooms/'+C.room);
+  database.ref('.info/connected').on('value',snap=>{
+   $('status').textContent=snap.val()===true?'Chat is live':'Chat is reconnecting…';
+  });
+  db.limitToLast(100).on('child_added',s=>{
+   const m=s.val(); if(!m||typeof m.who!=='string'||typeof m.kind!=='string')return;
+   const g=GIFT[m.kind],p=document.createElement('p'),b=document.createElement('b');
+   b.textContent=m.who+' ';p.append(b,g?g[1]+' '+g[0]:String(m.text||''));$('chat').append(p);
+   if(g&&m.t>loaded-5000)pop(g[0]);$('chat').scrollTop=$('chat').scrollHeight;
+  },err=>$('status').textContent='Chat blocked: '+err.message);
+ } catch(err) {$('status').textContent='Chat setup error: '+err.message;db=null}
+}else $('status').textContent='Chat is not set up. See README.';
+
+// countdown and fireworks, driven by the real clock
+const cv=$('fx'),x=cv.getContext('2d');let P=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight}size();onresize=size;
+function burst(){const a=Math.random()*cv.width,b=cv.height*(.08+Math.random()*.4),h=Math.random()*360,big=Math.random()<.3,N=big?120:60;
+ for(let i=0;i<N;i++){const r=Math.random()*6.283,v=(big?6:3.5)*(.4+Math.random()*.6);P.push({x:a,y:b,u:Math.cos(r)*v,w:Math.sin(r)*v,l:1,h})}}
+(function draw(){x.clearRect(0,0,cv.width,cv.height);
+ P=P.filter(p=>p.l>0);for(const p of P){p.x+=p.u;p.y+=p.w;p.u*=.975;p.w=p.w*.975+.04;p.l-=.012;x.fillStyle=`hsla(${p.h},100%,70%,${p.l})`;x.fillRect(p.x,p.y,3,3)}
+ requestAnimationFrame(draw)})();
+setInterval(()=>{
+ const now=Date.now(),sky=$('sky').classList.contains('on');
+ if(now<T0){const s=Math.ceil((T0-now)/1000);$('clock').textContent=[s/3600,s/60%60,s%60].map(v=>String(v|0).padStart(2,'0')).join(':')}
+ else{$('title').textContent=now<T1?'Happy New Year, my love':'Our first hour of 2027';$('clock').textContent='2027 ✨';
+  if(now<T1){if(sky&&!matchMedia('(prefers-reduced-motion:reduce)').matches){burst();if(Math.random()<.4)burst()}}else $('bye').hidden=false}
+},700);
+</script></body></html>

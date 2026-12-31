@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "$room.matches(/^[A-Za-z0-9-]{20,80}$/)",
+        "$msg": {
+          ".write": "$room.matches(/^[A-Za-z0-9-]{20,80}$/) && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['who', 'kind', 'text', 't']) && newData.child('who').isString() && newData.child('who').val().length > 0 && newData.child('who').val().length <= 20 && newData.child('kind').isString() && (newData.child('kind').val() == 'chat' || newData.child('kind').val() == 'flower' || newData.child('kind').val() == 'pat' || newData.child('kind').val() == 'uppies') && newData.child('text').isString() && newData.child('text').val().length <= 300 && newData.child('t').isNumber() && newData.child('t').val() > 0"
+        }
+      }
+    }
+  }
+}
