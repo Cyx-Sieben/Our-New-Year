@@ -14,13 +14,60 @@ $('mainNav').querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>$('
 // Letter: content is intentionally a placeholder until the owner writes it.
 $('envelope').addEventListener('click',()=>{let hidden=$('letterPaper').hidden;$('letterPaper').hidden=!hidden;$('envelope').setAttribute('aria-expanded',String(hidden));$('letterBody').textContent=config.letter||'Our words will live here, when we’re ready to write them. ♡';$('letterHint').textContent=hidden?'A little piece of my heart. ♡':'Tap the envelope to open your letter';if(hidden)$('letterPaper').scrollIntoView({behavior:reduceMotion?'instant':'smooth',block:'nearest'})});
 $('closeLetter').addEventListener('click',()=>{$('letterPaper').hidden=true;$('envelope').setAttribute('aria-expanded','false');$('letterHint').textContent='Tap the envelope to open your letter'});
-// Music: no unprovided audio or false playback; files are added later.
-let songIndex=0;const audio=$('audioPlayer');
+// Playlist controls: play/pause resumes the same position; Stop rewinds and stops.
+let songIndex=0;
+const audio=$('audioPlayer');
 const fmt=s=>Number.isFinite(s)?`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`:'0:00';
-function loadSong(){const s=songs[songIndex];if(!s){$('songTitle').textContent='Your songs will go here';$('musicStatus').textContent='Your personal playlist can be added later.';audio.removeAttribute('src');audio.load();$('playTrack').textContent='▶';return}const path=typeof s==='string'?s:s.src;audio.src=path;audio.load();$('songTitle').textContent=typeof s==='string'?decodeURIComponent(s.split('/').pop()).replace(/\.[^.]+$/,'').replace(/[_-]/g,' '):(s.title||'Our song');$('musicStatus').textContent=`Song ${songIndex+1} of ${songs.length}`;}
-$('playTrack').addEventListener('click',async()=>{if(!songs.length){$('musicStatus').textContent='Add your song files and playlist details to config.js first. ♡';return}try{if(audio.paused)await audio.play();else audio.pause()}catch(e){$('musicStatus').textContent='Song unavailable. Check the file path.'}});
-function advance(n){if(!songs.length)return;songIndex=(songIndex+n+songs.length)%songs.length;loadSong();audio.play().catch(()=>$('musicStatus').textContent='Song unavailable. Check the file path.')}
-$('prevTrack').onclick=()=>advance(-1);$('nextTrack').onclick=()=>advance(1);audio.onended=()=>advance(1);audio.onplay=()=>$('playTrack').textContent='Ⅱ';audio.onpause=()=>$('playTrack').textContent='▶';audio.ontimeupdate=()=>{$('currentTime').textContent=fmt(audio.currentTime);$('duration').textContent=fmt(audio.duration);$('seek').value=audio.duration?String(audio.currentTime/audio.duration*100):'0'};$('seek').oninput=e=>{if(audio.duration)audio.currentTime=Number(e.target.value)/100*audio.duration};audio.onerror=()=>$('musicStatus').textContent='Could not load this song. Check its filename.';loadSong();
+const songPath=s=>typeof s==='string'?s:s.src;
+const songName=s=>typeof s==='string'?decodeURIComponent(s.split('/').pop()).replace(/\.[^.]+$/,'').replace(/[_-]/g,' '):(s.title||'Our song');
+function renderQueue(){
+ const list=$('trackList');
+ if(!list)return;
+ list.replaceChildren();
+ songs.forEach((song,i)=>{
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='track-item'+(i===songIndex?' active':'');
+  btn.setAttribute('aria-label',`Play ${songName(song)}`);
+  const num=document.createElement('span');num.textContent=String(i+1).padStart(2,'0');
+  const title=document.createElement('span');title.textContent=songName(song);
+  btn.append(num,title);
+  btn.onclick=()=>{songIndex=i;loadSong();playCurrent()};
+  list.append(btn);
+ });
+}
+function loadSong(){
+ const song=songs[songIndex];
+ if(!song){
+  $('songTitle').textContent='Your songs will go here';
+  $('musicStatus').textContent='Add your MP3 files to the songs folder.';
+  audio.removeAttribute('src');audio.load();$('playTrack').textContent='▶';return;
+ }
+ audio.src=songPath(song);
+ audio.load();
+ $('songTitle').textContent=songName(song);
+ $('musicStatus').textContent=`Track ${songIndex+1} of ${songs.length}`;
+ $('currentTime').textContent='0:00';
+ $('duration').textContent='0:00';
+ $('seek').value='0';
+ renderQueue();
+}
+async function playCurrent(){
+ try{await audio.play();$('musicStatus').textContent=`Playing · ${songIndex+1} of ${songs.length}`}
+ catch(e){$('musicStatus').textContent='Unable to play this track. Confirm the MP3 is uploaded to GitHub.'}
+}
+$('playTrack').onclick=()=>{if(!songs.length)return;if(audio.paused)playCurrent();else audio.pause()};
+$('stopTrack').onclick=()=>{audio.pause();audio.currentTime=0;$('musicStatus').textContent='Stopped · press Play to start again.'};
+function advance(delta){if(!songs.length)return;songIndex=(songIndex+delta+songs.length)%songs.length;loadSong();playCurrent()}
+$('prevTrack').onclick=()=>advance(-1);
+$('nextTrack').onclick=()=>advance(1);
+audio.onended=()=>advance(1);
+audio.onplay=()=>{$('playTrack').textContent='Ⅱ';$('playTrack').setAttribute('aria-label','Pause song')};
+audio.onpause=()=>{$('playTrack').textContent='▶';$('playTrack').setAttribute('aria-label','Play song')};
+audio.ontimeupdate=()=>{$('currentTime').textContent=fmt(audio.currentTime);$('duration').textContent=fmt(audio.duration);$('seek').value=audio.duration?String(audio.currentTime/audio.duration*100):'0'};
+audio.onloadedmetadata=()=>{$('duration').textContent=fmt(audio.duration)};
+$('seek').oninput=e=>{if(audio.duration)audio.currentTime=Number(e.target.value)/100*audio.duration};
+audio.onerror=()=>{$('musicStatus').textContent='Track file missing. Upload the matching MP3 to songs/ in GitHub.'};
+loadSong();
 // Countdown and lightweight accessible fireworks
 function updateCountdown(){const ms=Math.max(0,target-Date.now()),sec=Math.floor(ms/1000);$('days').textContent=String(Math.floor(sec/86400)).padStart(2,'0');$('hours').textContent=String(Math.floor(sec%86400/3600)).padStart(2,'0');$('minutes').textContent=String(Math.floor(sec%3600/60)).padStart(2,'0');$('seconds').textContent=String(sec%60).padStart(2,'0');$('timerMessage').textContent=ms?'Counting every little moment together.':'Happy New Year, my love! ✨';if(!ms&&Date.now()-target<minute&&!reduceMotion&&Math.random()>.6)firework()};updateCountdown();setInterval(updateCountdown,1000);
 const canvas=$('fireworks'),ctx=canvas.getContext('2d');let particles=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}resize();window.addEventListener('resize',resize);
