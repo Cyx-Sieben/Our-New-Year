@@ -27,3 +27,12 @@ This starter chat uses a long shared room ID, **not user authentication**. Anyon
 ## Test
 
 Open with `#test` URL fragment to trigger a short countdown for fireworks (does not change database messages).
+
+
+## Music playlist (10 uploaded tracks)
+
+The player supports Play/Pause, Stop (rewind to 0:00), previous/next, seeking, and a selectable track list. Playback only starts when you press Play; closing or leaving the page stops it.
+
+The `config.js` playlist references ten MP3s named `01-dukes-surat.mp3` through `10-sal-priadi-mencintaimu.mp3` in `songs/`. The MP3 binaries are **not automatically uploaded by the repository update**. Upload the matching files separately if you have permission to publish them. The live player displays a missing-track notice until each audio file exists on the deployed website.
+
+To keep audio private or use your own authorized hosting, replace the `src` values with URLs you control. Never assume a public GitHub repository makes commercial recordings free to redistribute.
