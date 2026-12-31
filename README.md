@@ -1,23 +1,29 @@
-# Our New Year
+# New Year with You ♡
 
-A static New Year greeting site, with music, letter, countdown and optional synchronized Firebase chat.
+A romantic responsive pixel-inspired website: lakeside landing page, letter, playlist, 2027 countdown, Firebase live chat and gifts.
 
-## Publish on GitHub + Vercel
+## Hosting
 
-See `VERCEL-AND-GITHUB.md`. Use `MULTI-DEVICE-SETUP.md` for opening and chatting on multiple devices.
+This site is plain HTML/CSS/JS. Vercel: Framework Preset **Other**, root `./`, no build command. Push to `main` to redeploy if connected to GitHub.
 
-## Online chat
+## Files
 
-The page uses Firebase Realtime Database and can synchronize chat and gifts across browsers and devices. It requires one Firebase project and the configuration in `config.js`. Follow `FIREBASE-CHAT-SETUP.md`.
+- `index.html`: semantic page layout
+- `styles.css`: complete responsive visual system
+- `app.js`: interaction, countdown, chat and audio-player logic
+- `config.js`: browser-visible Firebase configuration and placeholders
+- `assets/lakeside-hero.webp`: custom lakeside illustration, based on approved visual direction
+- `assets/heart.svg`: small browser icon
+- `database.rules.json`: Firebase database rules to publish **manually** in Firebase console (committing does not deploy rules)
 
 ## Customize later
 
-The current page design, letter placeholder, and music settings are unchanged. Replace those only when you are ready.
+Update `config.js` with the actual letter and song paths once you are ready. Put song files in `songs/`; songs are not bundled or uploaded now. Note: browser assets and letters become visible to anyone who can visit the site.
 
-## Test the countdown
+## Chat privacy
 
-Append `#test` to the link: fireworks begin after about 10 seconds. All devices must use the same Firebase room for shared chat. The normal countdown targets January 1, 2027 at midnight Malaysia time.
+This starter chat uses a long shared room ID, **not user authentication**. Anyone with access to the publicly served `config.js` can discover the room, so it is **not a private messenger**. Consider Firebase Authentication + per-user rules before discussing anything sensitive. Make sure Firebase Realtime Database rules match the data shape (`who`, `kind`, `text`, `t`) and are published in Firebase console. Chat can be checked by opening the same URL on two devices and sending a message.
 
-## Privacy
+## Test
 
-Anyone with access to the site and Firebase room ID can interact with this example chat. It is not an authenticated private messenger.
+Open with `#test` URL fragment to trigger a short countdown for fireworks (does not change database messages).
