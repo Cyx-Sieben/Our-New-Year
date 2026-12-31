@@ -11,3 +11,9 @@
 #stopTrack:hover{background:#ffdfe0}
 .player-controls{flex-wrap:wrap}
 @media(max-width:460px){.player .track-list{max-height:210px}.player .track-item{font-size:.76rem}}
+
+/* The letter stays sealed until the New Year countdown finishes. */
+.envelope:disabled{cursor:not-allowed;filter:saturate(.7);opacity:.8;transform:none!important}
+.envelope:disabled:hover{transform:none!important}
+.letter-lock{display:inline-block;margin:1rem auto .25rem;padding:.7rem 1rem;border:1px solid var(--border);border-radius:14px;background:rgba(255,253,248,.85);color:var(--ink);font-weight:800;text-align:center}
+.letter-lock[hidden]{display:none}
