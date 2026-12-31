@@ -11,9 +11,33 @@ const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
 // Navigation
 $('menuToggle').addEventListener('click',()=>{let open=$('mainNav').classList.toggle('open');$('menuToggle').setAttribute('aria-expanded',String(open))});
 $('mainNav').querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>$('mainNav').classList.remove('open')));
-// Letter: content is intentionally a placeholder until the owner writes it.
-$('envelope').addEventListener('click',()=>{let hidden=$('letterPaper').hidden;$('letterPaper').hidden=!hidden;$('envelope').setAttribute('aria-expanded',String(hidden));$('letterBody').textContent=config.letter||'Our words will live here, when we’re ready to write them. ♡';$('letterHint').textContent=hidden?'A little piece of my heart. ♡':'Tap the envelope to open your letter';if(hidden)$('letterPaper').scrollIntoView({behavior:reduceMotion?'instant':'smooth',block:'nearest'})});
-$('closeLetter').addEventListener('click',()=>{$('letterPaper').hidden=true;$('envelope').setAttribute('aria-expanded','false');$('letterHint').textContent='Tap the envelope to open your letter'});
+// The envelope unlocks at midnight in Malaysia on 1 January 2027.
+// The #test countdown does not unlock the letter early.
+const letterReleaseAt=targetDate;
+const letterReady=()=>Date.now()>=letterReleaseAt;
+function updateLetterLock(){
+ const unlocked=letterReady();
+ $('envelope').disabled=!unlocked;
+ $('envelope').setAttribute('aria-label',unlocked?'Open your New Year letter':'Letter locked until midnight, 1 January 2027 Malaysia time');
+ $('letterLock').hidden=unlocked;
+ $('letterHint').textContent=unlocked?($('letterPaper').hidden?'The wait is over. Tap the envelope to open your letter ♡':'A little piece of my heart. ♡'):'Your letter unlocks at midnight, 1 January 2027 (Malaysia time). ♡';
+ if(!unlocked){$('letterPaper').hidden=true;$('envelope').setAttribute('aria-expanded','false')}
+}
+$('envelope').addEventListener('click',()=>{
+ if(!letterReady()){updateLetterLock();return}
+ const opening=$('letterPaper').hidden;
+ $('letterPaper').hidden=!opening;
+ $('envelope').setAttribute('aria-expanded',String(opening));
+ if(opening){
+  $('letterBody').textContent=config.letter||'Our words will live here, when we’re ready to write them. ♡';
+  $('letterPaper').scrollIntoView({behavior:reduceMotion?'instant':'smooth',block:'nearest'});
+ }
+ updateLetterLock();
+});
+$('closeLetter').addEventListener('click',()=>{$('letterPaper').hidden=true;$('envelope').setAttribute('aria-expanded','false');updateLetterLock()});
+updateLetterLock();
+setInterval(updateLetterLock,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateLetterLock()});
 // Playlist controls: play/pause resumes the same position; Stop rewinds and stops.
 let songIndex=0;
 const audio=$('audioPlayer');
