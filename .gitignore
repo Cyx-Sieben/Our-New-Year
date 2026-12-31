@@ -1,5 +1,4 @@
-songs/*
-!songs/.gitkeep
+# Audio files are tracked in this repository when intentionally uploaded.
 .DS_Store
 .env
 .env.*
